@@ -73,7 +73,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"INVALID_INPUT: {exc}", file=sys.stderr)
         return 2
 
-    saved_path = plot_curve(vgs_v, id_ma, qpoint, args.out, args.idss, args.vp)
+    saved_path = plot_curve(
+        vgs_v,
+        id_ma,
+        qpoint,
+        args.out,
+        args.idss,
+        args.vp,
+        rs_kohm=args.rs,
+    )
 
     print("=== รายงานผลการวิเคราะห์ N-Channel JFET (DC Self-Bias) ===")
     print(f"พารามิเตอร์อุปกรณ์ : IDSS = {args.idss:.3f} mA, VP = {args.vp:.3f} V")

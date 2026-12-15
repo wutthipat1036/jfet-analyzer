@@ -43,6 +43,13 @@ class WebServerTest(unittest.TestCase):
             self.assertEqual(data["qpoint"]["status"], "MODEL_LIMIT")
             self.assertIn("WARNING", data["qpoint"]["message"])
 
+    def test_api_plot_png_returns_png(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/plot.png") as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.headers.get("Content-Type"), "image/png")
+            body = resp.read()
+            self.assertTrue(body.startswith(b"\x89PNG\r\n\x1a\n"))
+
     def test_api_analyze_rejects_positive_vp_j6(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/analyze?vp=4")

@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from src.jfet_model import ModelLimitError, id_shockley, transfer_curve
+from src.plotting import render_plot_png_bytes
 from src.self_bias import solve_q_point
 
 WEB_INDEX_PATH = Path(__file__).resolve().parent.parent / "web" / "index.html"
@@ -115,6 +116,39 @@ class JfetWebHandler(BaseHTTPRequestHandler):
                 )
                 return
             self._send_json(HTTPStatus.OK, result)
+            return
+
+        if parsed.path == "/api/plot.png":
+            query = parse_qs(parsed.query)
+            try:
+                idss_ma = _parse_float(query, "idss", 8.0)
+                vp_v = _parse_float(query, "vp", -4.0)
+                vdd_v = _parse_float(query, "vdd", 15.0)
+                rd_kohm = _parse_float(query, "rd", 2.0)
+                rs_kohm = _parse_float(query, "rs", 1.0)
+                points = _parse_int(query, "points", 101)
+                vgs_v, id_ma = transfer_curve(idss_ma, vp_v, points)
+                qpoint = solve_q_point(vdd_v, rd_kohm, rs_kohm, idss_ma, vp_v)
+                png_bytes = render_plot_png_bytes(
+                    vgs_v,
+                    id_ma,
+                    qpoint,
+                    idss_ma,
+                    vp_v,
+                    rs_kohm=rs_kohm,
+                )
+            except (ModelLimitError, ValueError) as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"status": "INVALID_INPUT", "error": str(exc)},
+                )
+                return
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(png_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(png_bytes)
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Not found")
