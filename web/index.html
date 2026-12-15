@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JFET Analyzer · N-Channel JFET Transfer &amp; Self-Bias Web App</title>
+  <style>
+    :root {
+      --paper: #f3f7fa;
+      --card: #ffffff;
+      --ink: #17344b;
+      --navy: #103658;
+      --teal: #07766e;
+      --teal-soft: #eaf6f2;
+      --line: #cedde7;
+      --muted: #486275;
+      --shade: #f6fafc;
+      --ok: #157347;
+      --ok-bg: #e8f6ee;
+      --warn: #a65a2c;
+      --warn-bg: #fff4ea;
+      --err: #b02a37;
+      --err-bg: #fdecee;
+      --info-bg: #eef5ff;
+      --info-line: #4d7fa9;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.7 "Noto Sans Thai", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    .hero {
+      background: var(--navy);
+      color: #fff;
+      border-bottom: 5px solid #27ac9c;
+      padding: 28px 0 24px;
+    }
+
+    .hero .overline {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #aee2dd;
+    }
+
+    .hero h1 {
+      margin: 8px 0 8px;
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #dceff4;
+      max-width: 860px;
+    }
+
+    .unit-pill {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(174, 226, 221, 0.45);
+      color: #e9fbf9;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 0 6px;
+    }
+
+    nav a {
+      padding: 6px 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: #125e8d;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    nav a:hover {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    main { padding-bottom: 36px; }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin: 14px 0 18px;
+      padding: clamp(18px, 2.5vw, 26px);
+    }
+
+    .kicker {
+      margin: 0;
+      color: var(--teal);
+      font-weight: 800;
+      font-size: 0.76rem;
+      letter-spacing: 0.07em;
+    }
+
+    h2 {
+      margin: 4px 0 14px;
+      color: var(--navy);
+      font-size: 1.35rem;
+    }
+
+    h3 {
+      margin: 18px 0 10px;
+      color: var(--navy);
+      font-size: 1.05rem;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--shade);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .presets-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--navy);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .preset-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .field small {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #b8cddb;
+      border-radius: 7px;
+      font: 600 0.94rem/1.3 ui-monospace, Consolas, monospace;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .field input:focus {
+      outline: 2px solid rgba(7, 118, 110, 0.28);
+      border-color: var(--teal);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: #06615b; }
+
+    .btn-secondary {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { background: #eef5fa; }
+
+    .status-banner {
+      border-radius: 9px;
+      padding: 12px 15px;
+      border-left: 5px solid var(--teal);
+      background: var(--teal-soft);
+      margin-bottom: 14px;
+    }
+
+    .status-banner.saturation {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: #0f5132;
+    }
+
+    .status-banner.model_limit {
+      background: var(--warn-bg);
+      border-color: var(--warn);
+      color: #74421e;
+    }
+
+    .status-banner.invalid_input {
+      background: var(--err-bg);
+      border-color: var(--err);
+      color: #842029;
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font: 800 0.78rem/1.5 ui-monospace, Consolas, monospace;
+      letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid currentColor;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      background: var(--shade);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .metric .label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .metric .value {
+      margin-top: 2px;
+      font: 800 1.15rem/1.3 ui-monospace, Consolas, monospace;
+      color: var(--navy);
+    }
+
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .viz-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fbfdff;
+      padding: 12px;
+    }
+
+    .viz-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .viz-head strong {
+      color: var(--navy);
+      font-size: 0.92rem;
+    }
+
+    .viz-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .formula-box {
+      background: var(--shade);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+
+    .formula-box code,
+    pre code {
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    code {
+      background: #eaf0f5;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .tile {
+      background: var(--shade);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 14px;
+    }
+
+    .tile b {
+      color: var(--navy);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .scroll { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      background: #eaf2f8;
+      color: var(--navy);
+    }
+
+    tr:nth-child(even) td { background: #f9fbfd; }
+
+    .pill-ok { color: var(--ok); font-weight: 800; }
+    .pill-warn { color: var(--warn); font-weight: 800; }
+    .pill-err { color: var(--err); font-weight: 800; }
+
+    footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 22px 32px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .viz-grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .two { grid-template-columns: 1fr; }
+      .presets { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="shell">
+      <p class="overline">ENG29 2121 · LAB 05 · INDIVIDUAL JFET PROJECT</p>
+      <h1>JFET Analyzer — N-Channel Transfer &amp; Self-Bias</h1>
+      <p>เครื่องมือวิเคราะห์วงจร N-channel JFET แบบ DC ตามสมการ Shockley และสมการ Self-Bias พร้อมพล็อตกราฟ <strong>I<sub>D</sub> vs V<sub>GS</sub></strong> แผนภาพวงจร และตรวจย่านการทำงาน (Physical Region Check)</p>
+      <span class="unit-pill">ระบบหน่วย: กระแส mA · ความต้านทาน kΩ · แรงดัน V (mA × kΩ = V)</span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav aria-label="สารบัญหน้าเว็บ">
+      <a href="#analyzer">เครื่องคำนวณและกราฟ</a>
+      <a href="#equations">สมการและ 4 สถานะ</a>
+      <a href="#validation">ตารางตรวจสอบ J1–J6</a>
+      <a href="#architecture">โครงสร้างระบบ</a>
+    </nav>
+
+    <main>
+      <section id="analyzer" class="card">
+        <p class="kicker">INTERACTIVE ANALYZER</p>
+        <h2>คำนวณ Transfer Characteristic และ Self-Bias Q-Point</h2>
+
+        <div class="workspace">
+          <div class="panel">
+            <div class="presets-label">กรณีทดสอบจากใบงาน Lab 05 (คลิกเพื่อลองค่าทันที):</div>
+            <div class="presets" id="presetGroup">
+              <button type="button" class="preset-btn" data-case="J1">J1 · VGS=0</button>
+              <button type="button" class="preset-btn" data-case="J2">J2 · Cutoff</button>
+              <button type="button" class="preset-btn" data-case="J3">J3 · VGS=-2</button>
+              <button type="button" class="preset-btn active" data-case="J4">J4 · ปกติ</button>
+              <button type="button" class="preset-btn" data-case="J5">J5 · VDD ต่ำ</button>
+              <button type="button" class="preset-btn" data-case="J6">J6 · VP ผิด</button>
+            </div>
+
+            <form id="jfetForm" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="idss">I<sub>DSS</sub> (mA)</label>
+                  <input id="idss" type="number" step="any" value="8">
+                  <small>ต้อง &gt; 0 mA</small>
+                </div>
+                <div class="field">
+                  <label for="vp">V<sub>P</sub> (V)</label>
+                  <input id="vp" type="number" step="any" value="-4">
+                  <small>ต้องติดลบ (&lt; 0 V)</small>
+                </div>
+                <div class="field">
+                  <label for="vdd">V<sub>DD</sub> (V)</label>
+                  <input id="vdd" type="number" step="any" value="15">
+                  <small>ต้อง &gt; 0 V</small>
+                </div>
+                <div class="field">
+                  <label for="rd">R<sub>D</sub> (kΩ)</label>
+                  <input id="rd" type="number" step="any" value="2">
+                  <small>ต้อง &ge; 0 kΩ</small>
+                </div>
+                <div class="field">
+                  <label for="rs">R<sub>S</sub> (kΩ)</label>
+                  <input id="rs" type="number" step="any" value="1">
+                  <small>ต้อง &gt; 0 kΩ</small>
+                </div>
+                <div class="field">
+                  <label for="points">จำนวนจุดกราฟ</label>
+                  <input id="points" type="number" step="1" value="101">
+                  <small>จำนวนเต็ม &ge; 2</small>
+                </div>
+                <div class="field full">
+                  <label for="vgsTest">จุดทดสอบ Transfer V<sub>GS</sub> (V)</label>
+                  <input id="vgsTest" type="number" step="any" value="-2">
+                  <small>ใช้ตรวจ I<sub>D</sub>(V<sub>GS</sub>) แยกส่วน Transfer (เช่น 0, -4, -2 หรือ +1 เพื่อดู Model Limit)</small>
+                </div>
+              </div>
+
+              <div class="actions">
+                <button type="submit" class="btn-primary">คำนวณและอัปเดตกราฟ</button>
+                <button type="button" id="resetBtn" class="btn-secondary">ค่าเริ่มต้น</button>
+              </div>
+            </form>
+          </div>
+
+          <div>
+            <div id="statusBanner" class="status-banner saturation" role="status" aria-live="polite">
+              <div class="status-top">
+                <strong id="statusTitle">ผลการวิเคราะห์ Self-Bias</strong>
+                <span id="statusBadge" class="badge">SATURATION</span>
+              </div>
+              <div id="statusMessage">กำลังคำนวณ...</div>
+            </div>
+
+            <div class="metrics">
+              <div class="metric">
+                <div class="label">I<sub>DQ</sub> (Drain Current)</div>
+                <div class="value" id="mIdq">2.000 mA</div>
+              </div>
+              <div class="metric">
+                <div class="label">V<sub>GSQ</sub> (Gate-Source)</div>
+                <div class="value" id="mVgsq">-2.000 V</div>
+              </div>
+              <div class="metric">
+                <div class="label">V<sub>DSQ</sub> (Drain-Source)</div>
+                <div class="value" id="mVdsq">9.000 V</div>
+              </div>
+              <div class="metric">
+                <div class="label">จุดทดสอบ I<sub>D</sub>(V<sub>GS</sub>)</div>
+                <div class="value" id="mTransfer">2.000 mA</div>
+              </div>
+            </div>
+
+            <div class="viz-grid">
+              <div class="viz-box">
+                <div class="viz-head">
+                  <strong>Transfer Characteristic &amp; Load Line</strong>
+                  <button type="button" id="downloadSvgBtn" class="btn-secondary" style="padding:4px 9px;font-size:0.78rem;">ดาวน์โหลด SVG</button>
+                </div>
+                <svg id="transferSvg" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="กราฟ Transfer Characteristic ของ JFET"></svg>
+              </div>
+
+              <div class="viz-box">
+                <div class="viz-head">
+                  <strong>วงจร N-Channel JFET Self-Bias</strong>
+                  <span style="font-size:0.78rem;color:var(--muted);">I<sub>G</sub> ≈ 0</span>
+                </div>
+                <svg id="circuitSvg" viewBox="0 0 420 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนภาพวงจร Self-Bias JFET"></svg>
+              </div>
+            </div>
+
+            <div class="formula-box" id="formulaTrace"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="equations" class="card">
+        <p class="kicker">ENGINEERING MODEL &amp; RULES</p>
+        <h2>สมการที่ใช้ วิธีหาราก และความหมายของ 4 สถานะ</h2>
+        <div class="two">
+          <div class="tile">
+            <b>1. สมการ Shockley และ Self-Bias</b>
+            <p>ช่วงใช้งานของ N-channel JFET กำหนด <code>VP &lt; 0</code> และ <code>VP ≤ VGS ≤ 0</code>:</p>
+            <ul>
+              <li>Transfer: <code>ID = IDSS · (1 − VGS / VP)²</code> (ถ้า <code>VGS ≤ VP</code> → <code>ID = 0 mA</code>)</li>
+              <li>Self-Bias: <code>VG ≈ 0</code>, <code>VGS = −ID · RS</code></li>
+              <li>Drain-Source: <code>VDS = VDD − ID · (RD + RS)</code></li>
+              <li>Saturation Check: <code>VDSQ ≥ VGSQ − VP</code></li>
+            </ul>
+          </div>
+          <div class="tile">
+            <b>2. เหตุผลที่ Bisection ให้รากฟิสิกส์เพียงรากเดียว</b>
+            <p>นิยาม <code>g(VGS) = ID(VGS) + VGS / RS</code> บนช่วง <code>[VP, 0]</code>:</p>
+            <ul>
+              <li>ที่ <code>VGS = VP</code>: <code>g(VP) = 0 + VP / RS &lt; 0</code></li>
+              <li>ที่ <code>VGS = 0</code>: <code>g(0) = IDSS &gt; 0</code></li>
+              <li><code>g(VGS)</code> เป็นฟังก์ชันเพิ่มแบบเอกพจน์ จึงมีจุดตัดศูนย์เดียวใน <code>[VP, 0]</code> โดยไม่ต้องตัดรากเกินจากสมการกำลังสอง</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>ความหมายของ 4 สถานะในระบบ</h3>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>สถานะ</th>
+                <th>เงื่อนไข</th>
+                <th>พฤติกรรมของโปรแกรม</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>CUTOFF</code></td>
+                <td><code>VGS ≤ VP</code></td>
+                <td>กระแสเดรนเป็น <code>0.000 mA</code> (ใช้ตรวจสอบจุด Transfer เช่น J2)</td>
+              </tr>
+              <tr>
+                <td><span class="pill-ok">SATURATION</span></td>
+                <td><code>VDSQ ≥ VGSQ − VP</code></td>
+                <td>Q-point อยู่ในย่านที่แบบจำลอง Shockley ใช้งานได้ปกติ</td>
+              </tr>
+              <tr>
+                <td><span class="pill-warn">MODEL_LIMIT</span></td>
+                <td><code>VDSQ &lt; VGSQ − VP</code> หรือ <code>VGS &gt; 0</code></td>
+                <td>ยังแสดงค่าที่คำนวณได้พร้อม <strong>WARNING</strong> ว่าแบบจำลองไม่ครอบคลุม ห้ามใช้เป็น Q-point</td>
+              </tr>
+              <tr>
+                <td><span class="pill-err">INVALID_INPUT</span></td>
+                <td><code>IDSS ≤ 0</code>, <code>VP ≥ 0</code>, <code>VDD ≤ 0</code>, <code>RD &lt; 0</code>, <code>RS ≤ 0</code>, <code>points &lt; 2</code>, หรือ <code>NaN</code></td>
+                <td>ปฏิเสธทันที แสดงสาเหตุ และหยุดคำนวณเพื่อไม่ให้แสดงผลผิดพลาด</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="validation" class="card">
+        <p class="kicker">VERIFICATION EVIDENCE</p>
+        <h2>ตารางตรวจสอบ J1–J6 (เทียบคำนวณมือกับโปรแกรม)</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th>อินพุต</th>
+                <th>Expected</th>
+                <th>Observed (CLI / Python)</th>
+                <th>ผล</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>J1</strong></td>
+                <td><code>IDSS=8 mA, VP=-4 V, VGS=0 V</code></td>
+                <td><code>ID = 8.000 mA</code></td>
+                <td><code>8.000 mA</code></td>
+                <td class="pill-ok">PASS</td>
+              </tr>
+              <tr>
+                <td><strong>J2</strong></td>
+                <td><code>IDSS=8 mA, VP=-4 V, VGS=-4 V</code></td>
+                <td><code>ID = 0.000 mA</code> (<code>CUTOFF</code>)</td>
+                <td><code>0.000 mA</code></td>
+                <td class="pill-ok">PASS</td>
+              </tr>
+              <tr>
+                <td><strong>J3</strong></td>
+                <td><code>IDSS=8 mA, VP=-4 V, VGS=-2 V</code></td>
+                <td><code>8(1 − (-2)/(-4))² = 2.000 mA</code></td>
+                <td><code>2.000 mA</code></td>
+                <td class="pill-ok">PASS</td>
+              </tr>
+              <tr>
+                <td><strong>J4</strong></td>
+                <td><code>VDD=15, RD=2, RS=1, IDSS=8, VP=-4</code></td>
+                <td><code>IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=9.000 V</code> (<code>SATURATION</code>)</td>
+                <td><code>IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=9.000 V, SATURATION</code></td>
+                <td class="pill-ok">PASS</td>
+              </tr>
+              <tr>
+                <td><strong>J5</strong></td>
+                <td><code>VDD=6, RD=2, RS=1, IDSS=8, VP=-4</code></td>
+                <td><code>VDSQ=0.000 V &lt; 2.000 V</code> → <code>MODEL_LIMIT + WARNING</code></td>
+                <td><code>Status: MODEL_LIMIT, WARNING: VDSQ (0.000 V) &lt; VGSQ - VP (2.000 V)</code></td>
+                <td class="pill-ok">PASS</td>
+              </tr>
+              <tr>
+                <td><strong>J6</strong></td>
+                <td><code>--vp 4</code> หรือ <code>id_shockley(8, -4, 1)</code></td>
+                <td><code>INVALID_INPUT</code> (exit 2) / <code>ModelLimitError</code></td>
+                <td>ปฏิเสธพร้อมข้อความภาษาไทย, <code>exit=2</code></td>
+                <td class="pill-ok">PASS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="architecture" class="card">
+        <p class="kicker">ARCHITECTURE &amp; MODULES</p>
+        <h2>โครงสร้างโมดูลของโปรเจกต์ <code>jfet-analyzer</code></h2>
+        <div class="two">
+          <div class="tile">
+            <b>การแบ่งโมดูล (Python + Web)</b>
+            <ul>
+              <li><code>src/jfet_model.py</code> — สมการ Shockley และข้อมูล Transfer Curve</li>
+              <li><code>src/self_bias.py</code> — Bisection Q-point solver และตรวจ Region</li>
+              <li><code>src/plotting.py</code> — สร้างกราฟ PNG ด้วย <code>matplotlib</code></li>
+              <li><code>src/cli.py</code> — CLI <code>argparse</code>, Validation และรายงานภาษาไทย</li>
+              <li><code>src/web.py</code> + <code>web/index.html</code> — หน้าเว็บ Interactive + Local Server (stdlib)</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <b>คำสั่งใช้งานในเครื่อง</b>
+            <ul>
+              <li>รัน CLI ปกติ: <code>.\.venv\Scripts\python.exe -m src.cli</code></li>
+              <li>เปิดเว็บเซิร์ฟเวอร์: <code>.\.venv\Scripts\python.exe -m src.web</code></li>
+              <li>รันชุดทดสอบ: <code>.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v</code></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    ENG29 2121 · Lab 05 · JFET Analyzer · Self-contained Web Interface (Inline SVG + Client-side / Python API compatible)
+  </footer>
+
+  <script>
+    const PRESETS = {
+      J1: { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1, points: 101, vgsTest: 0 },
+      J2: { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1, points: 101, vgsTest: -4 },
+      J3: { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1, points: 101, vgsTest: -2 },
+      J4: { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1, points: 101, vgsTest: -2 },
+      J5: { idss: 8, vp: -4, vdd: 6, rd: 2, rs: 1, points: 101, vgsTest: -2 },
+      J6: { idss: 8, vp: 4, vdd: 15, rd: 2, rs: 1, points: 101, vgsTest: 1 },
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    const escapeHtml = (str) => String(str)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+
+    function idShockley(idss, vp, vgs) {
+      if (!Number.isFinite(idss) || idss <= 0) {
+        throw new Error("ค่า IDSS ต้องเป็นตัวเลขที่มากกว่า 0 mA");
+      }
+      if (!Number.isFinite(vp) || vp >= 0) {
+        throw new Error("ค่า VP ต้องเป็นตัวเลขที่ติดลบ (< 0 V) เช่น -4");
+      }
+      if (!Number.isFinite(vgs)) {
+        throw new Error("ค่า VGS ทดสอบต้องเป็นตัวเลข (V)");
+      }
+      if (vgs > 0) {
+        return { id: null, status: "MODEL_LIMIT", message: "VGS > 0 อยู่นอกขอบเขตของแบบจำลอง Shockley" };
+      }
+      if (vgs <= vp) {
+        return { id: 0, status: "CUTOFF", message: "VGS <= VP (อยู่ในย่าน Cutoff, ID = 0 mA)" };
+      }
+      const r = 1 - vgs / vp;
+      return { id: idss * r * r, status: "ACTIVE", message: "อยู่ในช่วง VP < VGS <= 0" };
+    }
+
+    function solveQPoint(vdd, rd, rs, idss, vp) {
+      if (!Number.isFinite(idss) || idss <= 0) throw new Error("ค่า IDSS ต้องเป็นตัวเลขที่มากกว่า 0 mA");
+      if (!Number.isFinite(vp) || vp >= 0) throw new Error("ค่า VP ต้องเป็นตัวเลขที่ติดลบ (< 0 V) เช่น -4");
+      if (!Number.isFinite(vdd) || vdd <= 0) throw new Error("ค่า VDD ต้องเป็นตัวเลขที่มากกว่า 0 V");
+      if (!Number.isFinite(rd) || rd < 0) throw new Error("ค่า RD ต้องเป็นตัวเลขที่ไม่ติดลบ (>= 0 kΩ)");
+      if (!Number.isFinite(rs) || rs <= 0) throw new Error("ค่า RS ต้องเป็นตัวเลขที่มากกว่า 0 kΩ");
+
+      let low = vp;
+      let high = 0;
+      let mid = 0.5 * (low + high);
+      const tol = 1e-9;
+
+      for (let i = 0; i < 200; i += 1) {
+        mid = 0.5 * (low + high);
+        const r = 1 - mid / vp;
+        const idMid = mid <= vp ? 0 : idss * r * r;
+        const g = idMid + mid / rs;
+        if (Math.abs(g) <= tol || (high - low) <= tol) break;
+        if (g < 0) low = mid;
+        else high = mid;
+      }
+
+      const vgsq = mid;
+      const ratio = 1 - vgsq / vp;
+      const idq = vgsq <= vp ? 0 : idss * ratio * ratio;
+      const vdsq = vdd - idq * (rd + rs);
+      const vdsSat = vgsq - vp;
+
+      if (vdsq >= vdsSat) {
+        return {
+          idq,
+          vgsq,
+          vdsq,
+          vdsSat,
+          status: "SATURATION",
+          message: `อยู่ในย่านอิ่มตัว (Saturation): VDSQ (${vdsq.toFixed(3)} V) >= VGSQ - VP (${vdsSat.toFixed(3)} V)`,
+        };
+      }
+      return {
+        idq,
+        vgsq,
+        vdsq,
+        vdsSat,
+        status: "MODEL_LIMIT",
+        message: `WARNING: VDSQ (${vdsq.toFixed(3)} V) < VGSQ - VP (${vdsSat.toFixed(3)} V) อยู่นอกย่าน Saturation แบบจำลอง Shockley ไม่ครอบคลุม ห้ามใช้เป็น Q-point`,
+      };
+    }
+
+    function renderTransferSvg(params, q, transferRes) {
+      const svg = el("transferSvg");
+      const { idss, vp, rs, points, vgsTest } = params;
+      const W = 600, H = 380;
+      const padL = 62, padR = 26, padT = 34, padB = 52;
+      const pw = W - padL - padR;
+      const ph = H - padT - padB;
+      const yMax = idss * 1.12;
+
+      const mapX = (v) => padL + ((v - vp) / (0 - vp)) * pw;
+      const mapY = (i) => padT + ph - (i / yMax) * ph;
+
+      let grid = "";
+      const xTicks = 4;
+      for (let k = 0; k <= xTicks; k += 1) {
+        const xv = vp + (0 - vp) * (k / xTicks);
+        const px = mapX(xv);
+        grid += `<line x1="${px.toFixed(1)}" y1="${padT}" x2="${px.toFixed(1)}" y2="${padT + ph}" stroke="#e3edf3" stroke-dasharray="3 3"/>`;
+        grid += `<text x="${px.toFixed(1)}" y="${padT + ph + 18}" text-anchor="middle" font-size="11.5" fill="#486275">${xv.toFixed(2)}</text>`;
+      }
+
+      const yTicks = 4;
+      for (let k = 0; k <= yTicks; k += 1) {
+        const yv = yMax * (k / yTicks);
+        const py = mapY(yv);
+        grid += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + pw}" y2="${py.toFixed(1)}" stroke="#e3edf3" stroke-dasharray="3 3"/>`;
+        grid += `<text x="${padL - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" font-size="11.5" fill="#486275">${yv.toFixed(1)}</text>`;
+      }
+
+      const curvePts = [];
+      const steps = points - 1;
+      for (let i = 0; i < points; i += 1) {
+        const vgs = i === steps ? 0 : vp + (0 - vp) * (i / steps);
+        const r = 1 - vgs / vp;
+        const idi = vgs <= vp ? 0 : idss * r * r;
+        curvePts.push(`${mapX(vgs).toFixed(2)},${mapY(idi).toFixed(2)}`);
+      }
+
+      const loadVgsAtYmax = -yMax * rs;
+      const loadStartVgs = Math.max(vp, loadVgsAtYmax);
+      const loadStartId = -loadStartVgs / rs;
+      const loadLine = `<line x1="${mapX(0).toFixed(1)}" y1="${mapY(0).toFixed(1)}" x2="${mapX(loadStartVgs).toFixed(1)}" y2="${mapY(loadStartId).toFixed(1)}" stroke="#4d7fa9" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+
+      const qx = mapX(q.vgsq);
+      const qy = mapY(q.idq);
+      const qColor = q.status === "SATURATION" ? "#157347" : "#a65a2c";
+      const labelDx = qx > W - 180 ? -150 : 12;
+      const labelDy = qy < 70 ? 22 : -14;
+
+      let testMarker = "";
+      if (transferRes.id !== null && vgsTest >= vp && vgsTest <= 0) {
+        const tx = mapX(vgsTest);
+        const ty = mapY(transferRes.id);
+        testMarker = `
+          <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="5" fill="#125e8d" stroke="#fff" stroke-width="1.8"/>
+          <text x="${(tx + 8).toFixed(1)}" y="${(ty + 14).toFixed(1)}" font-size="11" font-weight="700" fill="#125e8d">Test (${vgsTest.toFixed(2)} V, ${transferRes.id.toFixed(2)} mA)</text>
+        `;
+      }
+
+      svg.innerHTML = `
+        <rect width="${W}" height="${H}" fill="#ffffff"/>
+        ${grid}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="#395f75" stroke-width="1.8"/>
+        <line x1="${padL}" y1="${padT + ph}" x2="${padL + pw}" y2="${padT + ph}" stroke="#395f75" stroke-width="1.8"/>
+        ${loadLine}
+        <polyline fill="none" stroke="#07766e" stroke-width="3" points="${curvePts.join(" ")}"/>
+        <line x1="${qx.toFixed(1)}" y1="${qy.toFixed(1)}" x2="${qx.toFixed(1)}" y2="${padT + ph}" stroke="${qColor}" stroke-dasharray="4 4" stroke-width="1.3"/>
+        <line x1="${padL}" y1="${qy.toFixed(1)}" x2="${qx.toFixed(1)}" y2="${qy.toFixed(1)}" stroke="${qColor}" stroke-dasharray="4 4" stroke-width="1.3"/>
+        ${testMarker}
+        <circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="6.5" fill="${qColor}" stroke="#fff" stroke-width="2"/>
+        <rect x="${(qx + labelDx).toFixed(1)}" y="${(qy + labelDy - 14).toFixed(1)}" width="144" height="36" rx="5" fill="#ffffff" fill-opacity="0.93" stroke="${qColor}"/>
+        <text x="${(qx + labelDx + 7).toFixed(1)}" y="${(qy + labelDy).toFixed(1)}" font-size="11.5" font-weight="700" fill="${qColor}">Q (${q.vgsq.toFixed(3)} V, ${q.idq.toFixed(3)} mA)</text>
+        <text x="${(qx + labelDx + 7).toFixed(1)}" y="${(qy + labelDy + 15).toFixed(1)}" font-size="10.5" font-weight="700" fill="${qColor}">[${q.status}]</text>
+        <text x="${padL + pw / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#103658">ID (mA) vs VGS (V) · IDSS=${idss} mA, VP=${vp} V</text>
+        <text x="${padL + pw / 2}" y="${H - 12}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#17344b">Gate-Source Voltage, VGS (V)</text>
+        <text x="18" y="${padT + ph / 2}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#17344b" transform="rotate(-90 18 ${padT + ph / 2})">Drain Current, ID (mA)</text>
+        <g transform="translate(${padL + 10}, ${padT + 8})">
+          <rect width="175" height="44" rx="5" fill="#fff" fill-opacity="0.9" stroke="#cedde7"/>
+          <line x1="8" y1="15" x2="28" y2="15" stroke="#07766e" stroke-width="3"/><text x="34" y="19" font-size="11" fill="#17344b">Shockley Curve</text>
+          <line x1="8" y1="32" x2="28" y2="32" stroke="#4d7fa9" stroke-width="1.8" stroke-dasharray="5 3"/><text x="34" y="36" font-size="11" fill="#17344b">Self-Bias Line (RS=${rs} kΩ)</text>
+        </g>
+      `;
+    }
+
+    function renderCircuitSvg(params, q, valid) {
+      const svg = el("circuitSvg");
+      const vddText = Number.isFinite(params.vdd) ? `+${params.vdd} V` : "+VDD";
+      const rdText = Number.isFinite(params.rd) ? `${params.rd} kΩ` : "RD";
+      const rsText = Number.isFinite(params.rs) ? `${params.rs} kΩ` : "RS";
+      const qColor = !valid ? "#b02a37" : (q.status === "SATURATION" ? "#157347" : "#a65a2c");
+      const readout = valid
+        ? `IDQ = ${q.idq.toFixed(3)} mA | VGSQ = ${q.vgsq.toFixed(3)} V | VDSQ = ${q.vdsq.toFixed(3)} V`
+        : "INVALID INPUT — ตรวจสอบพารามิเตอร์";
+
+      svg.innerHTML = `
+        <rect width="420" height="380" fill="#ffffff"/>
+        <g stroke="#395f75" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M255 55V85M255 135V180"/>
+          <rect x="245" y="85" width="20" height="50" fill="#fff"/>
+          <path d="M255 180V262" stroke-width="3.8"/>
+          <path d="M128 216H255"/>
+          <path d="M232 208L255 216L232 224Z" fill="#395f75" stroke="none"/>
+          <path d="M255 262V276"/>
+          <rect x="245" y="276" width="20" height="46" fill="#fff"/>
+          <path d="M255 322V342"/>
+          <path d="M128 216V276"/>
+          <rect x="118" y="276" width="20" height="46" fill="#fff"/>
+          <path d="M128 322V342H255"/>
+          <path d="M191 342V349M180 349H202M184 354H198M188 359H194"/>
+        </g>
+        <circle cx="255" cy="55" r="3.5" fill="#395f75"/>
+        <circle cx="128" cy="216" r="3.5" fill="#395f75"/>
+        <text x="255" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#103658">${vddText}</text>
+        <text x="274" y="114" font-size="13.5" font-weight="700" fill="#17344b">RD = ${rdText}</text>
+        <text x="274" y="303" font-size="13.5" font-weight="700" fill="#17344b">RS = ${rsText}</text>
+        <text x="82" y="303" font-size="13.5" font-weight="700" fill="#17344b">RG</text>
+        <text x="272" y="198" font-size="13" font-weight="700" fill="#17344b">D</text>
+        <text x="108" y="210" font-size="13" font-weight="700" fill="#17344b">G</text>
+        <text x="272" y="254" font-size="13" font-weight="700" fill="#17344b">S</text>
+        <text x="272" y="232" font-size="12" fill="#486275">N-JFET</text>
+        <text x="36" y="102" font-size="12.5" fill="#486275">Gate Current</text>
+        <text x="36" y="120" font-size="12.5" fill="#486275">IG ≈ 0 → VG ≈ 0 V</text>
+        <rect x="20" y="361" width="380" height="16" rx="4" fill="#f6fafc"/>
+        <text x="210" y="373" text-anchor="middle" font-size="11.2" font-weight="700" fill="${qColor}">${readout}</text>
+      `;
+    }
+
+    function readInputs() {
+      return {
+        idss: Number.parseFloat(el("idss").value),
+        vp: Number.parseFloat(el("vp").value),
+        vdd: Number.parseFloat(el("vdd").value),
+        rd: Number.parseFloat(el("rd").value),
+        rs: Number.parseFloat(el("rs").value),
+        points: Number.parseInt(el("points").value, 10),
+        vgsTest: Number.parseFloat(el("vgsTest").value),
+      };
+    }
+
+    function updateAnalysis() {
+      const p = readInputs();
+      const banner = el("statusBanner");
+      const badge = el("statusBadge");
+      const title = el("statusTitle");
+      const msg = el("statusMessage");
+
+      try {
+        if (!Number.isInteger(p.points) || p.points < 2) {
+          throw new Error("จำนวนจุดกราฟ (--points) ต้องเป็นจำนวนเต็มตั้งแต่ 2 ขึ้นไป");
+        }
+        const q = solveQPoint(p.vdd, p.rd, p.rs, p.idss, p.vp);
+        const t = idShockley(p.idss, p.vp, p.vgsTest);
+
+        banner.className = `status-banner ${q.status.toLowerCase()}`;
+        title.textContent = q.status === "SATURATION"
+          ? "ผลการวิเคราะห์ Self-Bias (พร้อมใช้งาน)"
+          : "คำเตือนขอบเขตแบบจำลอง (MODEL_LIMIT)";
+        badge.textContent = q.status;
+        msg.textContent = q.message;
+
+        el("mIdq").textContent = `${q.idq.toFixed(3)} mA`;
+        el("mVgsq").textContent = `${q.vgsq.toFixed(3)} V`;
+        el("mVdsq").textContent = `${q.vdsq.toFixed(3)} V`;
+        el("mTransfer").textContent = t.id === null ? "OUT OF RANGE" : `${t.id.toFixed(3)} mA`;
+
+        const transferDesc = t.id === null
+          ? `<span class="pill-warn">${escapeHtml(t.status)}: ${escapeHtml(t.message)}</span>`
+          : `<code>ID(${p.vgsTest.toFixed(3)} V) = ${t.id.toFixed(3)} mA</code> (${escapeHtml(t.status)})`;
+
+        el("formulaTrace").innerHTML = `
+          <strong>การแทนค่าตรวจสอบย้อนกลับ:</strong><br>
+          1) Self-Bias: <code>VGSQ = -IDQ · RS = -(${q.idq.toFixed(3)} mA)(${p.rs.toFixed(3)} kΩ) = ${(-q.idq * p.rs).toFixed(3)} V</code><br>
+          2) Drain-Source: <code>VDSQ = VDD - IDQ(RD + RS) = ${p.vdd.toFixed(3)} - ${q.idq.toFixed(3)}(${p.rd.toFixed(3)} + ${p.rs.toFixed(3)}) = ${q.vdsq.toFixed(3)} V</code><br>
+          3) Saturation Check: <code>VGSQ - VP = (${q.vgsq.toFixed(3)}) - (${p.vp.toFixed(3)}) = ${q.vdsSat.toFixed(3)} V</code> (เทียบกับ <code>VDSQ = ${q.vdsq.toFixed(3)} V</code>)<br>
+          4) Transfer Test Point: ${transferDesc}
+        `;
+
+        renderTransferSvg(p, q, t);
+        renderCircuitSvg(p, q, true);
+      } catch (err) {
+        const safeMsg = escapeHtml(err.message);
+        banner.className = "status-banner invalid_input";
+        title.textContent = "ปฏิเสธอินพุต — ไม่คำนวณต่อ";
+        badge.textContent = "INVALID_INPUT";
+        msg.textContent = err.message;
+
+        el("mIdq").textContent = "—";
+        el("mVgsq").textContent = "—";
+        el("mVdsq").textContent = "—";
+        el("mTransfer").textContent = "—";
+        el("formulaTrace").innerHTML = `<strong>สาเหตุ:</strong> <code>INVALID_INPUT</code> — ${safeMsg}`;
+        el("transferSvg").innerHTML = `<rect width="600" height="380" fill="#fff"/><text x="300" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="#b02a37">INVALID_INPUT: ${safeMsg}</text>`;
+        renderCircuitSvg(p, null, false);
+      }
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const cfg = PRESETS[btn.dataset.case];
+        el("idss").value = cfg.idss;
+        el("vp").value = cfg.vp;
+        el("vdd").value = cfg.vdd;
+        el("rd").value = cfg.rd;
+        el("rs").value = cfg.rs;
+        el("points").value = cfg.points;
+        el("vgsTest").value = cfg.vgsTest;
+        updateAnalysis();
+      });
+    });
+
+    el("jfetForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      updateAnalysis();
+    });
+
+    el("jfetForm").addEventListener("input", () => {
+      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+      updateAnalysis();
+    });
+
+    el("resetBtn").addEventListener("click", () => {
+      document.querySelector('[data-case="J4"]').click();
+    });
+
+    el("downloadSvgBtn").addEventListener("click", () => {
+      const svgMarkup = el("transferSvg").outerHTML;
+      const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "jfet_transfer_curve.svg";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    updateAnalysis();
+  </script>
+</body>
+</html>

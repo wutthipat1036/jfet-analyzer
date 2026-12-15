@@ -84,13 +84,17 @@ jfet-analyzer/
 │   ├── jfet_model.py    # สมการ Shockley และชุดข้อมูลเส้นโค้ง Transfer
 │   ├── self_bias.py     # แก้ Q-point ด้วย bisection และตรวจ Physical Region
 │   ├── plotting.py      # พล็อตกราฟ ID (mA) vs VGS (V) เป็น PNG
-│   └── cli.py           # argparse, validation และรายงานผล
+│   ├── cli.py           # argparse, validation และรายงานผล
+│   └── web.py           # เว็บเซิร์ฟเวอร์มาตรฐาน Python (stdlib) + API /api/analyze
+├── web/
+│   └── index.html       # หน้าเว็บ Interactive (SVG Transfer + Self-Bias + Preset J1-J6)
 ├── tests/
 │   ├── __init__.py
 │   ├── test_jfet_model.py
 │   ├── test_self_bias.py
 │   ├── test_plotting.py
-│   └── test_cli.py
+│   ├── test_cli.py
+│   └── test_web.py
 ├── docs/
 │   ├── ideas.md         # แนวคิดเริ่มต้น + AI Review decisions
 │   ├── design.md        # สถาปัตยกรรม, Data Flow, Acceptance Criteria
@@ -100,6 +104,16 @@ jfet-analyzer/
 └── outputs/
     └── transfer_curve.png
 ```
+
+## หน้าเว็บ Interactive (Web UI)
+
+สามารถเปิดไฟล์ `web/index.html` ในเบราว์เซอร์ได้โดยตรง (ทำงานแบบ standalone ไม่ต้องใช้ library ภายนอก) หรือเปิดผ่านเว็บเซิร์ฟเวอร์ในตัวของ Python:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.web
+```
+
+จากนั้นเปิดเบราว์เซอร์ไปที่ `http://127.0.0.1:8050/`
 
 ## การรันชุดทดสอบ
 
@@ -112,4 +126,4 @@ jfet-analyzer/
 - AC analysis, ความถี่, capacitance, small-signal model
 - JFET ชนิด p-channel, MOSFET, BJT
 - วงจรไบแอสแบบ Fixed Bias หรือ Voltage Divider Bias
-- Web UI / GUI, SPICE/ngspice, ผลกระทบของอุณหภูมิ
+- SPICE/ngspice, ผลกระทบของอุณหภูมิ
